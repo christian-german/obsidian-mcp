@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -15,12 +16,10 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            McpSecurityProperties properties) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, McpSecurityProperties properties) {
 
         return http
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
@@ -38,8 +37,7 @@ public class SecurityConfiguration {
                                 .protectedResourceMetadataCustomizer(builder -> builder
                                         .resource(properties.resourceUri().toString())
                                         .resourceName("obsidian-mcp")
-                                        .authorizationServer(
-                                                properties.authorizationServer().toString())
+                                        .authorizationServer(properties.authorizationServer().toString())
                                         .scopes(scopes -> {
                                             scopes.clear();
                                             scopes.addAll(properties.scopesSupported());
@@ -53,29 +51,30 @@ public class SecurityConfiguration {
                 .build();
     }
 
-    private AuthenticationEntryPoint mcpAuthenticationEntryPoint(
-            McpSecurityProperties properties) {
+    private AuthenticationEntryPoint mcpAuthenticationEntryPoint(McpSecurityProperties properties) {
+
         var delegate = new BearerTokenAuthenticationEntryPoint();
 
         return (request, response, exception) -> {
             delegate.commence(request, response, exception);
             if (response.getStatus() == HttpServletResponse.SC_UNAUTHORIZED) {
-                response.setHeader(
-                        "WWW-Authenticate",
-                        bearerChallenge(properties));
+                response.setHeader("WWW-Authenticate", bearerChallenge(properties));
             }
         };
     }
 
     static String bearerChallenge(McpSecurityProperties properties) {
+
         var challenge = new StringBuilder("Bearer resource_metadata=\"")
                 .append(properties.resourceMetadataUri())
                 .append('"');
+
         if (!properties.scopesSupported().isEmpty()) {
             challenge.append(", scope=\"")
                     .append(String.join(" ", properties.scopesSupported()))
                     .append('"');
         }
+
         return challenge.toString();
     }
 }

@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties("mcp.security")
+@ConfigurationProperties("obsidian-mcp.security")
 public record McpSecurityProperties(
         URI resourceUri,
         URI resourceMetadataUri,

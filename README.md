@@ -16,8 +16,16 @@ transport **Streamable HTTP**.
 - health checks Spring Boot Actuator ;
 - image Docker multi-architecture et publication automatique dans GHCR.
 
-Le projet expose un outil MCP minimal `server_info`. Les futurs outils Obsidian
-peuvent être ajoutés avec `@McpTool`.
+Le projet expose `server_info` ainsi que les outils Obsidian suivants :
+
+- `list_vault_root` : liste la racine du vault ;
+- `list_vault_directory` : liste le contenu direct d'un dossier ;
+- `read_vault_file` : lit un fichier UTF-8 ;
+- `search_vault` : recherche littéralement du texte, sans tenir compte de la casse ;
+- `insert_note_content` : ajoute du contenu à la fin d'une note Markdown existante.
+
+Tous les chemins transmis aux outils sont relatifs à la racine du vault. Les
+chemins absolus, traversées `..` et liens symboliques sortant du vault sont refusés.
 
 ## Configuration
 
@@ -27,13 +35,17 @@ peuvent être ajoutés avec `@McpTool`.
 | `MCP_RESOURCE_URI` | oui | `https://mcp.example.com/mcp` |
 | `MCP_RESOURCE_METADATA_URI` | oui | `https://mcp.example.com/.well-known/oauth-protected-resource` |
 | `MCP_SCOPES` | non | `obsidian.read,obsidian.write` |
+| `OBSIDIAN_MCP_VAULT` | oui | `/vault` |
 
 L'issuer doit publier soit
 `/.well-known/openid-configuration` (OIDC), soit
 `/.well-known/oauth-authorization-server` (RFC 8414), et fournir un JWKS.
 Spring Security valide automatiquement la signature, `iss`, `exp` et `nbf`.
 
-Les valeurs `localhost` présentes dans `application.yml` sont uniquement des
+Les propriétés propres à l'application sont regroupées sous `obsidian-mcp.*`
+dans `application.properties`, dont `obsidian-mcp.vault` et
+`obsidian-mcp.security.*`.
+Les valeurs `localhost` présentes dans `application.properties` sont uniquement des
 valeurs de développement. Utilisez des URL HTTPS publiques en production.
 
 ## Construire et lancer
@@ -50,7 +62,9 @@ Avec Docker :
 ```bash
 docker build -t obsidian-mcp .
 docker run --rm -p 8080:8080 \
+  -v /chemin/vers/votre/vault:/vault \
   -e OAUTH2_ISSUER_URI=https://id.example.com/realms/obsidian \
+  -e OBSIDIAN_MCP_VAULT=/vault \
   -e MCP_RESOURCE_URI=https://mcp.example.com/mcp \
   -e MCP_RESOURCE_METADATA_URI=https://mcp.example.com/.well-known/oauth-protected-resource \
   obsidian-mcp

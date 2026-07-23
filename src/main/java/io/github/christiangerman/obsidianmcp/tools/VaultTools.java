@@ -1,0 +1,78 @@
+package io.github.christiangerman.obsidianmcp.tools;
+
+import java.util.List;
+
+import io.github.christiangerman.obsidianmcp.vault.SearchMatch;
+import io.github.christiangerman.obsidianmcp.vault.VaultEntry;
+import io.github.christiangerman.obsidianmcp.vault.VaultService;
+import io.github.christiangerman.obsidianmcp.vault.WriteResult;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+@Component
+public class VaultTools {
+
+    private final VaultService vaultService;
+
+    public VaultTools(VaultService vaultService) {
+        this.vaultService = vaultService;
+    }
+
+    @McpTool(
+            name = "list_vault_root",
+            description = "Lists all files and directories at the root of the Obsidian vault.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
+    public List<VaultEntry> listVaultRoot() {
+        return vaultService.listRoot();
+    }
+
+    @McpTool(
+            name = "list_vault_directory",
+            description = "Lists all files and directories directly inside a vault directory.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
+    public List<VaultEntry> listVaultDirectory(
+            @McpToolParam(description = "Directory path relative to the vault root.")
+            String path) {
+        return vaultService.listDirectory(path);
+    }
+
+    @McpTool(
+            name = "read_vault_file",
+            description = "Returns the UTF-8 content of a file in the Obsidian vault.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
+    public String readVaultFile(
+            @McpToolParam(description = "File path relative to the vault root.")
+            String path) {
+        return vaultService.readFile(path);
+    }
+
+    @McpTool(
+            name = "search_vault",
+            description = "Finds case-insensitive literal text matches in UTF-8 documents across the vault.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
+    public List<SearchMatch> searchVault(
+            @McpToolParam(description = "Literal text to find in vault documents.")
+            String text) {
+        return vaultService.search(text);
+    }
+
+    @McpTool(
+            name = "insert_note_content",
+            description = "Appends content to an existing Markdown note in the Obsidian vault.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(
+                    destructiveHint = false,
+                    idempotentHint = false,
+                    openWorldHint = false))
+    public WriteResult insertNoteContent(
+            @McpToolParam(description = "Markdown note path relative to the vault root.")
+            String path,
+            @McpToolParam(description = "Exact content to append to the note.")
+            String content) {
+        return vaultService.appendToNote(path, content);
+    }
+}

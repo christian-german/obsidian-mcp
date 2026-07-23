@@ -1,0 +1,92 @@
+package io.github.christiangerman.obsidianmcp.vault;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import io.github.christiangerman.obsidianmcp.config.ObsidianProperties;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class VaultServiceTest {
+
+    @TempDir
+    Path vault;
+
+    private VaultService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new VaultService(new ObsidianProperties(vault));
+    }
+
+    @Test
+    void listsRootAndNestedDirectory() throws IOException {
+        Path projects = Files.createDirectory(vault.resolve("Projects"));
+        Files.writeString(vault.resolve("Welcome.md"), "Welcome", StandardCharsets.UTF_8);
+        Files.writeString(projects.resolve("Roadmap.md"), "Roadmap", StandardCharsets.UTF_8);
+
+        assertThat(service.listRoot()).containsExactly(
+                new VaultEntry("Projects", "Projects", true, 0),
+                new VaultEntry("Welcome.md", "Welcome.md", false, 7));
+        assertThat(service.listDirectory("Projects")).containsExactly(
+                new VaultEntry("Roadmap.md", "Projects/Roadmap.md", false, 7));
+    }
+
+    @Test
+    void readsAFile() throws IOException {
+        Files.writeString(vault.resolve("Note.md"), "# A note\nContent", StandardCharsets.UTF_8);
+
+        assertThat(service.readFile("Note.md")).isEqualTo("# A note\nContent");
+    }
+
+    @Test
+    void searchesUtf8DocumentsRecursivelyAndIgnoresCase() throws IOException {
+        Path folder = Files.createDirectory(vault.resolve("Folder"));
+        Files.writeString(vault.resolve("First.md"), "Nothing\nNeedle here", StandardCharsets.UTF_8);
+        Files.writeString(folder.resolve("Second.md"), "another NEEDLE", StandardCharsets.UTF_8);
+        Files.write(vault.resolve("image.bin"), new byte[] {(byte) 0xC3, (byte) 0x28});
+
+        assertThat(service.search("needle")).containsExactly(
+                new SearchMatch("First.md", 2, "Needle here"),
+                new SearchMatch("Folder/Second.md", 1, "another NEEDLE"));
+    }
+
+    @Test
+    void appendsExactContentToAnExistingMarkdownNote() throws IOException {
+        Path note = vault.resolve("Note.md");
+        Files.writeString(note, "Start", StandardCharsets.UTF_8);
+
+        assertThat(service.appendToNote("Note.md", "\nAdded"))
+                .isEqualTo(new WriteResult("Note.md", 6));
+        assertThat(Files.readString(note, StandardCharsets.UTF_8)).isEqualTo("Start\nAdded");
+    }
+
+    @Test
+    void rejectsPathsOutsideTheVault() throws IOException {
+        Path outside = vault.getParent().resolve("outside.md");
+        Files.writeString(outside, "outside", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.readFile("../outside.md"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("escapes");
+        assertThatThrownBy(() -> service.readFile(outside.toString()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("relative");
+    }
+
+    @Test
+    void rejectsNonMarkdownWrites() throws IOException {
+        Files.writeString(vault.resolve("data.txt"), "content", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.appendToNote("data.txt", "more"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Markdown note");
+    }
+}
