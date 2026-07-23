@@ -20,10 +20,12 @@ Le projet expose `server_info` ainsi que les outils Obsidian suivants :
 
 - `list_vault_root` : liste la racine du vault ;
 - `list_vault_directory` : liste le contenu direct d'un dossier ;
+- `list_vault_tree` : liste récursivement les dossiers du vault, sans les notes ni les autres fichiers ;
 - `read_vault_file` : lit un fichier UTF-8 ;
 - `search_vault` : recherche littéralement du texte, sans tenir compte de la casse ;
 - `insert_note_content` : ajoute du contenu à la fin d'une note Markdown existante ;
-- `create_note` : crée une note Markdown dans un dossier existant du vault.
+- `create_note` : crée une note Markdown dans un dossier existant du vault ;
+- `create_vault_folder` : crée un dossier et ses parents manquants dans le vault.
 
 Tous les chemins transmis aux outils sont relatifs à la racine du vault. Les
 chemins absolus, traversées `..` et liens symboliques sortant du vault sont refusés.

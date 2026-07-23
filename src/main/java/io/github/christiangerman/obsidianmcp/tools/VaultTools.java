@@ -1,6 +1,8 @@
 package io.github.christiangerman.obsidianmcp.tools;
 
+import io.github.christiangerman.obsidianmcp.vault.DirectoryResult;
 import io.github.christiangerman.obsidianmcp.vault.SearchResult;
+import io.github.christiangerman.obsidianmcp.vault.VaultDirectoryTree;
 import io.github.christiangerman.obsidianmcp.vault.VaultListing;
 import io.github.christiangerman.obsidianmcp.vault.VaultService;
 import io.github.christiangerman.obsidianmcp.vault.WriteResult;
@@ -35,6 +37,15 @@ public class VaultTools {
             @McpToolParam(description = "Directory path relative to the vault root.")
             String path) {
         return new VaultListing(vaultService.listDirectory(path));
+    }
+
+    @McpTool(
+            name = "list_vault_tree",
+            description = "Lists every directory in the Obsidian vault recursively. Notes and other files are omitted.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
+    public VaultDirectoryTree listVaultTree() {
+        return new VaultDirectoryTree(vaultService.listDirectoryTree());
     }
 
     @McpTool(
@@ -90,5 +101,19 @@ public class VaultTools {
             @McpToolParam(description = "Initial UTF-8 content of the note.")
             String content) {
         return vaultService.createNote(directory, name, content);
+    }
+
+    @McpTool(
+            name = "create_vault_folder",
+            description = "Creates a directory and any missing parent directories in the Obsidian vault.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(
+                    destructiveHint = false,
+                    idempotentHint = true,
+                    openWorldHint = false))
+    public DirectoryResult createVaultFolder(
+            @McpToolParam(description = "Directory path relative to the vault root.")
+            String path) {
+        return vaultService.createDirectory(path);
     }
 }

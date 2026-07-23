@@ -56,6 +56,24 @@ public class VaultService {
         }
     }
 
+    public List<String> listDirectoryTree() {
+        Path root = vaultRoot();
+
+        try (Stream<Path> paths = Files.walk(root)) {
+            return paths
+                    .filter(path -> !path.equals(root))
+                    .filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+                    .map(root::relativize)
+                    .map(Path::toString)
+                    .map(path -> path.replace('\\', '/'))
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .toList();
+        }
+        catch (IOException exception) {
+            throw accessFailure("Unable to list the vault directory tree", exception);
+        }
+    }
+
     public String readFile(String relativePath) {
         Path file = resolveExisting(relativePath);
         if (!Files.isRegularFile(file)) {
@@ -158,6 +176,30 @@ public class VaultService {
         }
     }
 
+    public DirectoryResult createDirectory(String relativePath) {
+        Path directory = resolveNewPath(relativePath);
+        if (directory.equals(vaultRoot())) {
+            throw new IllegalArgumentException("Directory path must identify a directory below the vault root");
+        }
+
+        boolean created = !Files.exists(directory, LinkOption.NOFOLLOW_LINKS);
+        if (!created && !Files.isDirectory(directory)) {
+            throw new IllegalArgumentException("Vault path already exists and is not a directory: " + relativePath);
+        }
+
+        try {
+            Files.createDirectories(directory);
+            Path realDirectory = directory.toRealPath();
+            if (!realDirectory.startsWith(vaultRoot())) {
+                throw new IllegalArgumentException("Vault path escapes the configured vault: " + relativePath);
+            }
+            return new DirectoryResult(toVaultPath(realDirectory), created);
+        }
+        catch (IOException exception) {
+            throw accessFailure("Unable to create vault directory: " + relativePath, exception);
+        }
+    }
+
     private Path resolveExisting(String relativePath) {
         if (relativePath == null) {
             throw new IllegalArgumentException("Vault path must not be null");
@@ -184,6 +226,44 @@ public class VaultService {
         catch (IOException exception) {
             throw accessFailure("Vault path does not exist or cannot be accessed: " + relativePath, exception);
         }
+    }
+
+    private Path resolveNewPath(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) {
+            throw new IllegalArgumentException("Vault path must not be blank");
+        }
+
+        Path requested = Path.of(relativePath);
+        if (requested.isAbsolute()) {
+            throw new IllegalArgumentException("Vault path must be relative: " + relativePath);
+        }
+
+        Path root = vaultRoot();
+        Path candidate = root.resolve(requested).normalize();
+        if (!candidate.startsWith(root)) {
+            throw new IllegalArgumentException("Vault path escapes the configured vault: " + relativePath);
+        }
+
+        Path existingAncestor = candidate;
+        while (existingAncestor != null
+                && !Files.exists(existingAncestor, LinkOption.NOFOLLOW_LINKS)) {
+            existingAncestor = existingAncestor.getParent();
+        }
+        if (existingAncestor == null) {
+            throw new IllegalArgumentException("Vault path has no accessible parent: " + relativePath);
+        }
+
+        try {
+            Path realAncestor = existingAncestor.toRealPath();
+            if (!realAncestor.startsWith(root)) {
+                throw new IllegalArgumentException("Vault path escapes the configured vault: " + relativePath);
+            }
+        }
+        catch (IOException exception) {
+            throw accessFailure("Vault path cannot be accessed: " + relativePath, exception);
+        }
+
+        return candidate;
     }
 
     private Path vaultRoot() {

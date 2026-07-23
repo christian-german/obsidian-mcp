@@ -40,6 +40,19 @@ class VaultServiceTest {
     }
 
     @Test
+    void listsTheDirectoryTreeWithoutNotesOrOtherFiles() throws IOException {
+        Path projects = Files.createDirectories(vault.resolve("Projects/2026"));
+        Files.createDirectory(vault.resolve("Archive"));
+        Files.writeString(vault.resolve("Welcome.md"), "Welcome", StandardCharsets.UTF_8);
+        Files.writeString(projects.resolve("Roadmap.md"), "Roadmap", StandardCharsets.UTF_8);
+
+        assertThat(service.listDirectoryTree()).containsExactly(
+                "Archive",
+                "Projects",
+                "Projects/2026");
+    }
+
+    @Test
     void readsAFile() throws IOException {
         Files.writeString(vault.resolve("Note.md"), "# A note\nContent", StandardCharsets.UTF_8);
 
@@ -76,6 +89,49 @@ class VaultServiceTest {
                 .isEqualTo(new WriteResult("Projects/New note.md", 10));
         assertThat(Files.readString(projects.resolve("New note.md"), StandardCharsets.UTF_8))
                 .isEqualTo("# New note");
+    }
+
+    @Test
+    void createsADirectoryAndMissingParentsIdempotently() {
+        assertThat(service.createDirectory("Projects/2026/Ideas"))
+                .isEqualTo(new DirectoryResult("Projects/2026/Ideas", true));
+        assertThat(Files.isDirectory(vault.resolve("Projects/2026/Ideas"))).isTrue();
+
+        assertThat(service.createDirectory("Projects/2026/Ideas"))
+                .isEqualTo(new DirectoryResult("Projects/2026/Ideas", false));
+    }
+
+    @Test
+    void rejectsInvalidDirectoryCreationPaths() throws IOException {
+        Files.writeString(vault.resolve("Existing.md"), "content", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.createDirectory(""))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("blank");
+        assertThatThrownBy(() -> service.createDirectory("../Outside"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("escapes");
+        assertThatThrownBy(() -> service.createDirectory("Existing.md"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not a directory");
+    }
+
+    @Test
+    void rejectsDirectoryCreationThroughASymlinkOutsideTheVault() throws IOException {
+        Path outside = Files.createTempDirectory(vault.getParent(), "outside-vault-");
+        Path link = vault.resolve("Outside");
+        try {
+            Files.createSymbolicLink(link, outside);
+
+            assertThatThrownBy(() -> service.createDirectory("Outside/New folder"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("escapes");
+            assertThat(outside.resolve("New folder")).doesNotExist();
+        }
+        finally {
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(outside);
+        }
     }
 
     @Test
