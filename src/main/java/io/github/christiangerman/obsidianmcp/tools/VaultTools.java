@@ -1,9 +1,7 @@
 package io.github.christiangerman.obsidianmcp.tools;
 
-import java.util.List;
-
-import io.github.christiangerman.obsidianmcp.vault.SearchMatch;
-import io.github.christiangerman.obsidianmcp.vault.VaultEntry;
+import io.github.christiangerman.obsidianmcp.vault.SearchResult;
+import io.github.christiangerman.obsidianmcp.vault.VaultListing;
 import io.github.christiangerman.obsidianmcp.vault.VaultService;
 import io.github.christiangerman.obsidianmcp.vault.WriteResult;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -24,8 +22,8 @@ public class VaultTools {
             description = "Lists all files and directories at the root of the Obsidian vault.",
             generateOutputSchema = true,
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
-    public List<VaultEntry> listVaultRoot() {
-        return vaultService.listRoot();
+    public VaultListing listVaultRoot() {
+        return new VaultListing(vaultService.listRoot());
     }
 
     @McpTool(
@@ -33,10 +31,10 @@ public class VaultTools {
             description = "Lists all files and directories directly inside a vault directory.",
             generateOutputSchema = true,
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
-    public List<VaultEntry> listVaultDirectory(
+    public VaultListing listVaultDirectory(
             @McpToolParam(description = "Directory path relative to the vault root.")
             String path) {
-        return vaultService.listDirectory(path);
+        return new VaultListing(vaultService.listDirectory(path));
     }
 
     @McpTool(
@@ -54,10 +52,10 @@ public class VaultTools {
             description = "Finds case-insensitive literal text matches in UTF-8 documents across the vault.",
             generateOutputSchema = true,
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
-    public List<SearchMatch> searchVault(
+    public SearchResult searchVault(
             @McpToolParam(description = "Literal text to find in vault documents.")
             String text) {
-        return vaultService.search(text);
+        return new SearchResult(vaultService.search(text));
     }
 
     @McpTool(
