@@ -69,6 +69,37 @@ class VaultServiceTest {
     }
 
     @Test
+    void createsANoteInASpecificDirectoryAndAddsMarkdownExtension() throws IOException {
+        Path projects = Files.createDirectory(vault.resolve("Projects"));
+
+        assertThat(service.createNote("Projects", "New note", "# New note"))
+                .isEqualTo(new WriteResult("Projects/New note.md", 10));
+        assertThat(Files.readString(projects.resolve("New note.md"), StandardCharsets.UTF_8))
+                .isEqualTo("# New note");
+    }
+
+    @Test
+    void neverOverwritesAnExistingNote() throws IOException {
+        Path projects = Files.createDirectory(vault.resolve("Projects"));
+        Files.writeString(projects.resolve("Existing.md"), "Original", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.createNote("Projects", "Existing.md", "Replacement"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already exists");
+        assertThat(Files.readString(projects.resolve("Existing.md"), StandardCharsets.UTF_8))
+                .isEqualTo("Original");
+    }
+
+    @Test
+    void rejectsDirectoryComponentsInANoteName() throws IOException {
+        Files.createDirectory(vault.resolve("Projects"));
+
+        assertThatThrownBy(() -> service.createNote("Projects", "../Outside", "content"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("without directories");
+    }
+
+    @Test
     void rejectsPathsOutsideTheVault() throws IOException {
         Path outside = vault.getParent().resolve("outside.md");
         Files.writeString(outside, "outside", StandardCharsets.UTF_8);

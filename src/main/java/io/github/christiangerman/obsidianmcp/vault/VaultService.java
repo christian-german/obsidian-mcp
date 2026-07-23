@@ -110,6 +110,54 @@ public class VaultService {
         }
     }
 
+    public WriteResult createNote(String directoryPath, String noteName, String content) {
+        if (noteName == null || noteName.isBlank()) {
+            throw new IllegalArgumentException("Note name must not be blank");
+        }
+        if (content == null) {
+            throw new IllegalArgumentException("Content must not be null");
+        }
+
+        Path requestedName = Path.of(noteName);
+        if (requestedName.isAbsolute()
+                || requestedName.getRoot() != null
+                || requestedName.getNameCount() != 1
+                || noteName.contains("/")
+                || noteName.contains("\\")
+                || noteName.equals(".")
+                || noteName.equals("..")) {
+            throw new IllegalArgumentException("Note name must be a file name without directories: " + noteName);
+        }
+
+        String markdownName = noteName.toLowerCase(Locale.ROOT).endsWith(".md")
+                ? noteName
+                : noteName + ".md";
+        Path directory = resolveExisting(directoryPath);
+        if (!Files.isDirectory(directory)) {
+            throw new IllegalArgumentException("Vault path is not a directory: " + directoryPath);
+        }
+        Path note = directory.resolve(markdownName).normalize();
+        if (!note.startsWith(directory) || !note.getParent().equals(directory)) {
+            throw new IllegalArgumentException("Note path escapes the selected directory: " + noteName);
+        }
+
+        try {
+            Files.writeString(
+                    note,
+                    content,
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE);
+            return new WriteResult(toVaultPath(note), content.length());
+        }
+        catch (java.nio.file.FileAlreadyExistsException exception) {
+            throw new IllegalArgumentException("Vault note already exists: " + toVaultPath(note), exception);
+        }
+        catch (IOException exception) {
+            throw accessFailure("Unable to create vault note: " + toVaultPath(note), exception);
+        }
+    }
+
     private Path resolveExisting(String relativePath) {
         if (relativePath == null) {
             throw new IllegalArgumentException("Vault path must not be null");

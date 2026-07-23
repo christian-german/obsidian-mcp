@@ -75,4 +75,22 @@ public class VaultTools {
             String content) {
         return vaultService.appendToNote(path, content);
     }
+
+    @McpTool(
+            name = "create_note",
+            description = "Creates a new Markdown note inside an existing vault directory.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(
+                    destructiveHint = false,
+                    idempotentHint = false,
+                    openWorldHint = false))
+    public WriteResult createNote(
+            @McpToolParam(description = "Directory path relative to the vault root. Use an empty string for the root.")
+            String directory,
+            @McpToolParam(description = "Note file name. The .md extension is added when omitted.")
+            String name,
+            @McpToolParam(description = "Initial UTF-8 content of the note.")
+            String content) {
+        return vaultService.createNote(directory, name, content);
+    }
 }
