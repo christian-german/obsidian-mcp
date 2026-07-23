@@ -60,7 +60,10 @@ java -jar target/obsidian-mcp-0.1.0-SNAPSHOT.jar
 Avec Docker :
 
 ```bash
-docker build -t obsidian-mcp .
+docker build \
+  --build-arg APP_UID="$(id -u)" \
+  --build-arg APP_GID="$(id -g)" \
+  -t obsidian-mcp .
 docker run --rm -p 8080:8080 \
   -v /chemin/vers/votre/vault:/vault \
   -e OAUTH2_ISSUER_URI=https://id.example.com/realms/obsidian \
@@ -68,6 +71,15 @@ docker run --rm -p 8080:8080 \
   -e MCP_RESOURCE_URI=https://mcp.example.com/mcp \
   -e MCP_RESOURCE_METADATA_URI=https://mcp.example.com/.well-known/oauth-protected-resource \
   obsidian-mcp
+```
+
+Les arguments `APP_UID` et `APP_GID` donnent à l'utilisateur `spring` du
+conteneur la même identité que le propriétaire du vault sur l'hôte. Sans cette
+correspondance, le vault peut être lisible mais rester non modifiable. Avec une
+image déjà construite, la même correction peut être appliquée au lancement :
+
+```bash
+docker run --user "$(id -u):$(id -g)" ...
 ```
 
 Vérifier la découverte :

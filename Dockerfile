@@ -11,7 +11,10 @@ RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -ntp verify
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S spring && adduser -S spring -G spring
+ARG APP_UID=1000
+ARG APP_GID=1000
+RUN addgroup -S -g "${APP_GID}" spring \
+    && adduser -S -D -H -u "${APP_UID}" -G spring spring
 WORKDIR /app
 COPY --from=build --chown=spring:spring /workspace/target/obsidian-mcp-*.jar app.jar
 
