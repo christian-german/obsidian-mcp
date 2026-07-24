@@ -11,7 +11,8 @@ public class ServerTools {
 
     @McpTool(
             name = "server_info",
-            description = "Returns basic information about the obsidian-mcp server")
+            description = "Returns basic information about the obsidian-mcp server"
+    )
     public Map<String, Object> serverInfo() {
         return Map.of(
                 "name", "obsidian-mcp",

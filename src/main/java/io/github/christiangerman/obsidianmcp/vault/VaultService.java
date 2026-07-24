@@ -39,6 +39,7 @@ public class VaultService {
     }
 
     public List<VaultEntry> listDirectory(String relativePath) {
+
         Path directory = resolveExisting(relativePath);
         if (!Files.isDirectory(directory)) {
             throw new IllegalArgumentException("Vault path is not a directory: " + relativePath);
@@ -57,6 +58,7 @@ public class VaultService {
     }
 
     public List<String> listDirectoryTree() {
+
         Path root = vaultRoot();
 
         try (Stream<Path> paths = Files.walk(root)) {
@@ -89,6 +91,7 @@ public class VaultService {
     }
 
     public List<SearchMatch> search(String text) {
+
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Search text must not be blank");
         }
@@ -110,6 +113,7 @@ public class VaultService {
     }
 
     public WriteResult appendToNote(String relativePath, String content) {
+
         if (content == null) {
             throw new IllegalArgumentException("Content must not be null");
         }
@@ -129,6 +133,7 @@ public class VaultService {
     }
 
     public WriteResult createNote(String directoryPath, String noteName, String content) {
+
         if (noteName == null || noteName.isBlank()) {
             throw new IllegalArgumentException("Note name must not be blank");
         }
@@ -177,6 +182,7 @@ public class VaultService {
     }
 
     public DirectoryResult createDirectory(String relativePath) {
+
         Path directory = resolveNewPath(relativePath);
         if (directory.equals(vaultRoot())) {
             throw new IllegalArgumentException("Directory path must identify a directory below the vault root");
@@ -201,6 +207,7 @@ public class VaultService {
     }
 
     private Path resolveExisting(String relativePath) {
+
         if (relativePath == null) {
             throw new IllegalArgumentException("Vault path must not be null");
         }
@@ -229,6 +236,7 @@ public class VaultService {
     }
 
     private Path resolveNewPath(String relativePath) {
+
         if (relativePath == null || relativePath.isBlank()) {
             throw new IllegalArgumentException("Vault path must not be blank");
         }
@@ -267,6 +275,7 @@ public class VaultService {
     }
 
     private Path vaultRoot() {
+
         try {
             if (!Files.isDirectory(configuredRoot)) {
                 throw new IllegalStateException("Configured vault is not a directory: " + configuredRoot);
@@ -279,6 +288,7 @@ public class VaultService {
     }
 
     private VaultEntry toEntry(Path path) {
+
         try {
             boolean directory = Files.isDirectory(path);
             return new VaultEntry(
@@ -293,6 +303,7 @@ public class VaultService {
     }
 
     private void searchFile(Path path, String normalizedText, List<SearchMatch> matches) {
+
         try {
             List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
             for (int index = 0; index < lines.size(); index++) {
