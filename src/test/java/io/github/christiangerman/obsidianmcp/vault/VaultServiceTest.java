@@ -169,6 +169,51 @@ class VaultServiceTest {
     }
 
     @Test
+    void deletesAnExistingMarkdownNote() throws IOException {
+        Path folder = Files.createDirectory(vault.resolve("Projects"));
+        Path note = Files.writeString(folder.resolve("Roadmap.MD"), "Roadmap");
+
+        assertThat(service.deleteNote("Projects/Roadmap.MD"))
+                .isEqualTo(new DeleteResult("Projects/Roadmap.MD"));
+        assertThat(note).doesNotExist();
+        assertThat(folder).isDirectory();
+    }
+
+    @Test
+    void rejectsDeletionOfAttachmentsAndDirectories() throws IOException {
+        Path attachment = Files.writeString(vault.resolve("attachment.txt"), "Attachment");
+        Path directory = Files.createDirectory(vault.resolve("Folder.md"));
+
+        assertThatThrownBy(() -> service.deleteNote("attachment.txt"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Markdown note");
+        assertThatThrownBy(() -> service.deleteNote("Folder.md"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Markdown note");
+
+        assertThat(attachment).exists();
+        assertThat(directory).isDirectory();
+    }
+
+    @Test
+    void rejectsDeletionThroughSymbolicLinks(@TempDir Path outside) throws IOException {
+        Path note = Files.writeString(vault.resolve("Note.md"), "Note");
+        Files.createSymbolicLink(vault.resolve("Alias.md"), note);
+        Path outsideNote = Files.writeString(outside.resolve("Outside.md"), "Outside");
+        Files.createSymbolicLink(vault.resolve("Outside"), outside);
+
+        assertThatThrownBy(() -> service.deleteNote("Alias.md"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Markdown note");
+        assertThatThrownBy(() -> service.deleteNote("Outside/Outside.md"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("escapes");
+
+        assertThat(note).exists();
+        assertThat(outsideNote).exists();
+    }
+
+    @Test
     void rejectsNonMarkdownWrites() throws IOException {
         Files.writeString(vault.resolve("data.txt"), "content", StandardCharsets.UTF_8);
 

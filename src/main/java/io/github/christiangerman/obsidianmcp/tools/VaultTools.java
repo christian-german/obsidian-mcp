@@ -1,5 +1,6 @@
 package io.github.christiangerman.obsidianmcp.tools;
 
+import io.github.christiangerman.obsidianmcp.vault.DeleteResult;
 import io.github.christiangerman.obsidianmcp.vault.DirectoryResult;
 import io.github.christiangerman.obsidianmcp.vault.SearchResult;
 import io.github.christiangerman.obsidianmcp.vault.VaultDirectoryTree;
@@ -91,6 +92,16 @@ public class VaultTools {
             @McpToolParam(description = "Note file name. The .md extension is added when omitted.") String name,
             @McpToolParam(description = "Initial UTF-8 content of the note.") String content) {
         return vaultService.createNote(directory, name, content);
+    }
+
+    @McpTool(name = "delete_note",
+            description = "Permanently deletes an existing Markdown note from the Obsidian vault.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(destructiveHint = true, openWorldHint = false)
+    )
+    public DeleteResult deleteNote(
+            @McpToolParam(description = "Markdown note path relative to the vault root, including the .md extension.") String path) {
+        return vaultService.deleteNote(path);
     }
 
     @McpTool(name = "create_vault_folder",

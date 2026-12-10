@@ -25,6 +25,7 @@ Le projet expose `server_info` ainsi que les outils Obsidian suivants :
 - `search_vault` : recherche littéralement du texte, sans tenir compte de la casse ;
 - `insert_note_content` : ajoute du contenu à la fin d'une note Markdown existante ;
 - `create_note` : crée une note Markdown dans un dossier existant du vault ;
+- `delete_note` : supprime définitivement une note Markdown existante à partir de son chemin relatif, extension `.md` incluse ;
 - `create_vault_folder` : crée un dossier et ses parents manquants dans le vault.
 
 Tous les chemins transmis aux outils sont relatifs à la racine du vault. Les

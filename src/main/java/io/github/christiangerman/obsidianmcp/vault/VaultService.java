@@ -181,6 +181,23 @@ public class VaultService {
         }
     }
 
+    public DeleteResult deleteNote(String relativePath) {
+        Path note = resolveExisting(relativePath, false);
+        if (!Files.isRegularFile(note, LinkOption.NOFOLLOW_LINKS)
+                || !note.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".md")) {
+            throw new IllegalArgumentException("Vault path is not a Markdown note: " + relativePath);
+        }
+
+        DeleteResult result = new DeleteResult(toVaultPath(note));
+        try {
+            Files.delete(note);
+            return result;
+        }
+        catch (IOException exception) {
+            throw accessFailure("Unable to delete vault note: " + relativePath, exception);
+        }
+    }
+
     public DirectoryResult createDirectory(String relativePath) {
 
         Path directory = resolveNewPath(relativePath);
@@ -207,6 +224,10 @@ public class VaultService {
     }
 
     private Path resolveExisting(String relativePath) {
+        return resolveExisting(relativePath, true);
+    }
+
+    private Path resolveExisting(String relativePath, boolean followFinalLink) {
 
         if (relativePath == null) {
             throw new IllegalArgumentException("Vault path must not be null");
@@ -224,7 +245,9 @@ public class VaultService {
         }
 
         try {
-            Path realPath = candidate.toRealPath();
+            Path realPath = followFinalLink || candidate.equals(root)
+                    ? candidate.toRealPath()
+                    : candidate.getParent().toRealPath().resolve(candidate.getFileName());
             if (!realPath.startsWith(root)) {
                 throw new IllegalArgumentException("Vault path escapes the configured vault: " + relativePath);
             }
